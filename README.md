@@ -1,66 +1,90 @@
-# Neuvetra
+Neuvetra
+========
 
-Neuvetra is a web application for preparing corporate greenhouse-gas inventories (Scope 1, 2 and 3), starting with California's corporate reporting rule (SB 253). A company sets itself up, enters or imports its activity records with the bills that support them, and gets calculated emissions with the method, the factor and the supporting file traceable for every figure. Reports are stored as fixed, fingerprinted versions so that a reviewer can later check that nothing moved.
+Neuvetra is a web app for preparing a company's greenhouse-gas inventory: Scope 1, 2 and 3. It starts with California's corporate reporting rule, SB 253. A company sets itself up, enters or imports its activity records along with the bills behind them, and gets calculated emissions where every figure can be traced back to a method, a published factor and a supporting file. A report is stored as a fixed version with a fingerprint, so a reviewer can check later that nothing has moved.
 
-This repository is a **public showcase**. The product's source lives in a private repository; what is here is a description of the product and how it is built, plus a few real, unmodified pieces of its code chosen to show how the work is done.
+The product lives in a private repository. This one is here so people can see what it is and how it is put together. It has a few pages of explanation and a handful of real files from the codebase, copied as they are.
 
-> **Status, stated plainly.** Neuvetra is a private beta running on test data. No figure it produces has been reviewed by an independent assurance provider or signed off by an accountant, and nothing here is a claim of compliance with SB 253 or any other rule. Calculation methods are reviewed by AI reviewers, not by a qualified person.
+A word on status before anything else. Neuvetra is a private beta and runs on test data only. Nothing it produces has been looked at by an assurance provider or signed off by an accountant, and nothing in this repository is a claim that a report complies with SB 253 or any other rule.
 
-## What works today
 
-On the private staging system, as of 22 November 2026:
+What works today
+----------------
 
-| Area | What it does |
-|---|---|
-| **Scope 1** | Natural gas, No. 2 fuel oil, gasoline and diesel vehicles, and refrigerant leaks, calculated from EPA's 2025 emission-factor tables. |
-| **Scope 2** | Purchased electricity on both bases: location-based (EPA eGRID subregion rates) and market-based (certificates and contracts, with a ledger that stops a certificate being used twice, and the Green-e residual mix for the rest). |
-| **Scope 3** | Purchases by spend, fuel- and energy-related activities, transport, waste, business travel and commuting, with each category's coverage and open questions stated. |
-| **Records and evidence** | Entry forms, spreadsheet import with a row-by-row review, and uploaded bills kept as evidence. A file that has not been cleared is flagged, and a record that relies on it can only be approved one at a time, never in a group. Records are versioned; a correction never overwrites history. |
-| **Reports** | A report is prepared as a frozen version: one document holding every record, figure, method and file fingerprint, identified by its SHA-256. It can be approved, compared with the previous version, and printed. |
+This is the state of the private staging system as of late November 2026.
 
-Built and reviewed, switching on with the next database update: more Scope 1 fuels (propane, kerosene, residual oils and others), refrigerant blends and other fluorinated gases, and the screen an operator uses to clear uploaded files.
+Scope 1 covers natural gas, No. 2 fuel oil, gasoline and diesel vehicles, and refrigerant leaks, calculated from EPA's 2025 emission factor tables.
 
-## What it does not do
+Scope 2 covers purchased electricity on both bases. The location-based figure uses EPA's eGRID subregion rates. The market-based figure uses certificates and contracts, with a ledger that keeps one certificate from being counted twice, and the Green-e residual mix for whatever is left.
 
-- Reporting years other than calendar 2025, and fiscal years (in design).
-- Process emissions and agricultural emissions. Reports say so.
-- Purchased steam, heating and cooling; vehicle fuels other than gasoline and diesel (both built, in review).
-- Reading bills with AI. Deliberately left out until a lawyer has reviewed how customer documents would be handled.
-- External assurance. The product prepares material for an assurance provider; it does not replace one.
+Scope 3 covers purchases by spend, fuel and energy related activities, transport, waste, business travel and commuting. Each category says what it covers and which questions are still open.
 
-## How the numbers are kept honest
+Records can be typed in or imported from a spreadsheet and reviewed row by row. Uploaded bills are kept as evidence. If a file has not been cleared yet, the record that leans on it is flagged and can only be approved on its own, never as part of a group. Records are versioned, so a correction adds a new version and the old one stays.
 
-- **No factor is typed into code.** Every emission factor, warming potential and unit definition is read from a register file built from the publisher's own spreadsheet. A second, independent reader checks each register value against the spreadsheet cell it cites ([`code/factor-register`](code/factor-register)). The engine pins the register by SHA-256, and a test scans the engine for numeric literals.
-- **Exact arithmetic.** Engines use decimal arithmetic end to end and round once, at the end. Unknown is never treated as zero: a missing gas is listed as missing and the total is marked incomplete.
-- **Held, not guessed.** Where the published tables do not settle a case, the record is held with a plain sentence saying why. No row is borrowed from a neighbouring category.
-- **Frozen reports.** A stored report version is validated by code that is itself frozen: the validator re-derives what it can from the document and refuses anything that does not add up ([`code/frozen-report`](code/frozen-report)).
-- **Every sentence must be true.** A statement shown to a user has to be true in every state it can appear in. Reviewers treat an untrue sentence as a blocking defect, the same as a wrong figure.
+Preparing a report writes one document that holds every record, figure, method and file fingerprint. That document is identified by its SHA-256. It can be approved, compared with the version before it, and printed.
 
-## How it is built
+A few more things are built and reviewed and will switch on with the next database update: more Scope 1 fuels such as propane, kerosene and the residual oils, refrigerant blends and other fluorinated gases, and the screen an operator uses to clear uploaded files.
 
-Neuvetra is built by a solo founder working with AI coding agents (Anthropic's Claude). The founder sets the direction and takes the decisions. Agents write the code. A separate agent, which did not write the change, reviews every piece of work and tries to break it before it may merge. See [docs/how-it-is-built.md](docs/how-it-is-built.md).
 
-Some numbers from the private repository on 22 November 2026:
+What it does not do
+-------------------
 
-- 836 commits since April 2026 and 127 pull requests.
-- About 77,000 lines of TypeScript application code and 73,000 lines of TypeScript tests; about 13,600 lines of Python for the calculation engines and their tests.
-- 3,809 automated tests passing across the web app, the API and the database package, plus the Python engine suites and tests that run against a real PostgreSQL server.
-- 34 database migrations, each with a written runbook; the recent ones are applied through a guarded one-command tool.
-- Eight checks on every pull request, including a full build of the deployment image.
+It only handles calendar year 2025 for now. Fiscal years are being designed.
 
-## What is in this repository
+It does not calculate process emissions or agricultural emissions, and reports say so.
 
-| Path | What it is |
-|---|---|
-| [`docs/architecture.md`](docs/architecture.md) | How the system is put together. |
-| [`docs/how-it-is-built.md`](docs/how-it-is-built.md) | The working process: orders, independent review, release batches. |
-| [`docs/case-study-text-bytes.md`](docs/case-study-text-bytes.md) | A defect found in the JavaScript runtime, how it was characterised, and what was done about it. |
-| [`code/`](code) | Real files from the product, copied unchanged except where [`code/README.md`](code/README.md) says otherwise. |
+Purchased steam, heating and cooling are not live yet, and neither are vehicle fuels other than gasoline and diesel. Both are built and going through review.
 
-## Stack
+It does not read bills with AI. That was left out on purpose until a lawyer has looked at how customer documents would be handled.
 
-TypeScript on Bun, with Elysia for the API and React 19, Vite and Tailwind for the web app. PostgreSQL with row-level security for storage. Python for the calculation engines, run as isolated child processes. GitHub Actions for checks, and a container image for deployment.
+It is not a substitute for assurance. It prepares material for an assurance provider to check.
 
-## Use of this material
 
-See [NOTICE.md](NOTICE.md). The code is published to be read, not reused.
+Keeping the numbers honest
+--------------------------
+
+No emission factor is typed into code. Every factor, warming potential and unit definition comes from a register file that is built from the publisher's own spreadsheet. A second reader, which shares no code with the first, checks each value against the spreadsheet cell it cites. You can read that checker in [code/factor-register](code/factor-register). The engine pins the register by its SHA-256, and a test scans the engine for stray numbers.
+
+The arithmetic is exact. The engines use decimals from start to finish and round once at the end. Unknown is never treated as zero. If a gas is missing it is listed as missing and the total is marked incomplete.
+
+When the published tables do not settle a case, the record is held and the user is told why in a plain sentence. Nothing is borrowed from a neighbouring row.
+
+Stored reports are checked by code that is frozen along with the format. The validator works out what it can from the document itself and refuses anything that does not add up. That file is in [code/frozen-report](code/frozen-report).
+
+Every sentence shown to a user has to be true in every state where it can appear. An untrue sentence blocks a change in the same way a wrong number does.
+
+
+How it gets built
+-----------------
+
+I work on Neuvetra alone, with AI coding agents doing the implementation. I decide what gets built and I make the calls. The agents write the code, and a separate agent that did not write a change reviews it and tries to break it before it can merge. There is more about this in [docs/how-it-is-built.md](docs/how-it-is-built.md).
+
+Some numbers from the private repository in late November 2026, for a sense of scale:
+
+- 836 commits since April 2026 and 127 pull requests
+- about 77,000 lines of TypeScript application code and 73,000 lines of TypeScript tests
+- about 13,600 lines of Python for the calculation engines and their tests
+- 3,809 automated tests passing across the web app, the API and the database package, on top of the Python engine tests and the tests that run against a real PostgreSQL server
+- 34 database migrations, each with its own runbook
+- eight checks on every pull request, one of which builds the full deployment image
+
+
+What is in here
+---------------
+
+- [docs/architecture.md](docs/architecture.md) describes how the system fits together.
+- [docs/how-it-is-built.md](docs/how-it-is-built.md) describes the working process and what it does and does not prove.
+- [docs/case-study-text-bytes.md](docs/case-study-text-bytes.md) tells the story of a bug in the JavaScript runtime that one failing test led to.
+- [code/](code) holds real files from the product. [code/README.md](code/README.md) says what each one is.
+
+
+Stack
+-----
+
+TypeScript on Bun, with Elysia for the API and React 19, Vite and Tailwind for the web app. PostgreSQL with row-level security. Python for the calculation engines, each run as its own process. GitHub Actions for checks and a container image for deployment.
+
+
+Using this material
+-------------------
+
+Please read [NOTICE.md](NOTICE.md). The short version is that the code is here to be read, not reused.
